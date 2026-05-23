@@ -17,9 +17,7 @@ func NewParcelStore(db *sql.DB) ParcelStore {
 
 func (s ParcelStore) Add(p Parcel) (int, error) {
 	// реализуйте добавление строки в таблицу parcel, используйте данные из переменной p
-	db := s.db
-
-	newLine, err := db.Exec("INSERT INTO parcel (client, status, address, created_at) VALUES (:client, :status, :address, :created_at)",
+	newLine, err := s.db.Exec("INSERT INTO parcel (client, status, address, created_at) VALUES (:client, :status, :address, :created_at)",
 		sql.Named("client", p.Client),
 		sql.Named("status", p.Status),
 		sql.Named("address", p.Address),
@@ -39,9 +37,7 @@ func (s ParcelStore) Add(p Parcel) (int, error) {
 func (s ParcelStore) Get(number int) (Parcel, error) {
 	// реализуйте чтение строки по заданному number
 	// здесь из таблицы должна вернуться только одна строка
-	db := s.db
-
-	row := db.QueryRow("SELECT * FROM parcel WHERE number = :number",
+	row := s.db.QueryRow("SELECT * FROM parcel WHERE number = :number",
 		sql.Named("number", number))
 
 	// заполните объект Parcel данными из таблицы
@@ -50,6 +46,8 @@ func (s ParcelStore) Get(number int) (Parcel, error) {
 	err := row.Scan(&p.Number, &p.Client, &p.Status, &p.Address, &p.CreatedAt)
 	if err == sql.ErrNoRows {
 		return Parcel{}, sql.ErrNoRows
+	} else if err != nil {
+		return Parcel{}, err
 	}
 	return p, nil
 }
@@ -57,9 +55,7 @@ func (s ParcelStore) Get(number int) (Parcel, error) {
 func (s ParcelStore) GetByClient(client int) ([]Parcel, error) {
 	// реализуйте чтение строк из таблицы parcel по заданному client
 	// здесь из таблицы может вернуться несколько строк
-	db := s.db
-
-	rows, err := db.Query("SELECT * FROM parcel WHERE client = :client",
+	rows, err := s.db.Query("SELECT number, client, status, address, created_at FROM parcel WHERE client = :client",
 		sql.Named("client", client))
 	if err != nil {
 		return nil, err
@@ -77,14 +73,17 @@ func (s ParcelStore) GetByClient(client int) ([]Parcel, error) {
 		}
 		res = append(res, p)
 	}
+
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("Ошибка при чтении строк: %w", err)
+	}
+
 	return res, nil
 }
 
 func (s ParcelStore) SetStatus(number int, status string) error {
 	// реализуйте обновление статуса в таблице parcel
-	db := s.db
-
-	_, err := db.Exec("UPDATE parcel SET status = :status WHERE number = :number",
+	_, err := s.db.Exec("UPDATE parcel SET status = :status WHERE number = :number",
 		sql.Named("status", status),
 		sql.Named("number", number))
 	if err != nil {
@@ -96,9 +95,7 @@ func (s ParcelStore) SetStatus(number int, status string) error {
 func (s ParcelStore) SetAddress(number int, address string) error {
 	// реализуйте обновление адреса в таблице parcel
 	// менять адрес можно только если значение статуса registered
-	db := s.db
-
-	_, err := db.Exec("UPDATE parcel SET address = :address WHERE number = :number AND status = :status",
+	_, err := s.db.Exec("UPDATE parcel SET address = :address WHERE number = :number AND status = :status",
 		sql.Named("number", number),
 		sql.Named("status", ParcelStatusRegistered),
 		sql.Named("address", address))
@@ -112,9 +109,7 @@ func (s ParcelStore) SetAddress(number int, address string) error {
 func (s ParcelStore) Delete(number int) error {
 	// реализуйте удаление строки из таблицы parcel
 	// удалять строку можно только если значение статуса registered
-	db := s.db
-
-	result, err := db.Exec("DELETE FROM parcel WHERE number = :number AND status = :status",
+	result, err := s.db.Exec("DELETE FROM parcel WHERE number = :number AND status = :status",
 		sql.Named("number", number),
 		sql.Named("status", ParcelStatusRegistered))
 	if err != nil {

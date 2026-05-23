@@ -6,6 +6,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
 
@@ -95,9 +96,9 @@ func TestSetAddress(t *testing.T) {
 	// check
 	// получите добавленную посылку и убедитесь, что адрес обновился
 	retrievedParcel, err := store.Get(addedParcel)
-	require.NoError(t, err, "Ошибка в получении данных о посылке")
+	assert.NoError(t, err, "Ошибка в получении данных о посылке")
 
-	require.Equal(t, retrievedParcel.Address, newAddress, "Адреса должны быть равны")
+	assert.Equal(t, retrievedParcel.Address, newAddress, "Адреса должны быть равны")
 }
 
 // TestSetStatus проверяет обновление статуса
@@ -125,9 +126,9 @@ func TestSetStatus(t *testing.T) {
 	// check
 	// получите добавленную посылку и убедитесь, что статус обновился
 	retrievedParcel, err := store.Get(addedParcel)
-	require.NoError(t, err, "Ошибка в получении данных о посылке")
+	assert.NoError(t, err, "Ошибка в получении данных о посылке")
 
-	require.Equal(t, retrievedParcel.Status, newStatus, "Статусы должны быть равны")
+	assert.Equal(t, retrievedParcel.Status, newStatus, "Статусы должны быть равны")
 }
 
 // TestGetByClient проверяет получение посылок по идентификатору клиента
@@ -166,17 +167,14 @@ func TestGetByClient(t *testing.T) {
 	}
 
 	// get by client
-	storedParcels, err := store.GetByClient(client)                                                                            // получите список посылок по идентификатору клиента, сохранённого в переменной client
-	require.NoError(t, err, "Ошибка при получении списка посылок")                                                             // убедитесь в отсутствии ошибки
-	require.Equal(t, len(storedParcels), len(parcels), "Количество полученных посылок не совпадает с количеством добавленных") // убедитесь, что количество полученных посылок совпадает с количеством добавленных
+	storedParcels, err := store.GetByClient(client)                                                                    // получите список посылок по идентификатору клиента, сохранённого в переменной client
+	assert.NoError(t, err, "Ошибка при получении списка посылок")                                                      // убедитесь в отсутствии ошибки
+	assert.Len(t, storedParcels, len(parcels), "Количество полученных посылок не совпадает с количеством добавленных") // убедитесь, что количество полученных посылок совпадает с количеством добавленных
 
 	// check
 	for _, parcel := range storedParcels {
-		expectedParcel, exists := parcelMap[parcel.Number]                       // в parcelMap лежат добавленные посылки, ключ - идентификатор посылки, значение - сама посылка
-		require.True(t, exists, "Посылку с №%d не удалось найти", parcel.Number) // убедитесь, что все посылки из storedParcels есть в parcelMap
-		require.Equal(t, parcel.Client, expectedParcel.Client, "Клиенты с №%d должны совпадать", parcel.Number)
-		require.Equal(t, parcel.Status, expectedParcel.Status, "Статусы с №%d должны совпадать", parcel.Number)
-		require.Equal(t, parcel.Address, expectedParcel.Address, "Адреса с №%d должны совпадать", parcel.Number)
-		require.Equal(t, parcel.CreatedAt, expectedParcel.CreatedAt, "Даты с №%d должны совпадать", parcel.Number) // убедитесь, что значения полей полученных посылок заполнены верно
+		expectedParcel, exists := parcelMap[parcel.Number]                                              // в parcelMap лежат добавленные посылки, ключ - идентификатор посылки, значение - сама посылка
+		assert.True(t, exists, "Посылку с №%d не удалось найти", parcel.Number)                         // убедитесь, что все посылки из storedParcels есть в parcelMap
+		assert.Equal(t, parcel, expectedParcel, "Значения полей с №%d должны совпадать", parcel.Number) // убедитесь, что значения полей полученных посылок заполнены верно
 	}
 }
